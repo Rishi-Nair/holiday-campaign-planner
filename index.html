@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Holiday campaign planner</title>
+  <meta name="description" content="Plan a Christmas marketing campaign: key dates, a weekly budget that follows real seasonal demand, and an email calendar you can export.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <h1>Holiday campaign planner</h1>
+      <p class="tagline">Plan a Christmas campaign in a minute: the key dates, a weekly budget that follows when people actually buy, and an email calendar you can drop into Google, Outlook or Apple Calendar.</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <form class="card" id="form" autocomplete="off">
+      <label for="brand">Brand name</label>
+      <input id="brand" value="Northpole & Co">
+      <label for="budget">Christmas budget (£)</label>
+      <input id="budget" type="number" min="0" step="100" value="20000">
+      <label for="start">Campaign starts</label>
+      <input id="start" type="date">
+      <label for="shape">Who are your customers?
+        <span class="hint">This sets when the budget is spent.</span></label>
+      <select id="shape">
+        <option value="consumer">Shoppers buying gifts (consumer)</option>
+        <option value="wholesale">Shops stocking up (wholesale, real data)</option>
+        <option value="even">Spread it evenly</option>
+      </select>
+      <label>Last order dates <span class="hint">Check your carrier: these change every year.</span></label>
+      <div class="row2 stack">
+        <div><label for="std" class="hint">Standard</label><input id="std" type="date"></div>
+        <div><label for="exp" class="hint">Express</label><input id="exp" type="date"></div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="ics">Download calendar (.ics)</button>
+        <button type="button" class="btn ghost" id="csv">Budget as CSV</button>
+      </div>
+    </form>
+
+    <div>
+      <section class="kpis" id="kpis" aria-live="polite"></section>
+
+      <section class="card">
+        <h2>Weekly budget</h2>
+        <p class="sub" id="shape-note"></p>
+        <div class="chart" id="chart"><div class="tooltip" id="tip" hidden></div></div>
+        <div class="legend"><span>Weekly spend</span><span class="peak">Biggest week</span></div>
+        <details style="margin-top:12px"><summary>Show as a table</summary><div id="budget-table"></div></details>
+      </section>
+
+      <section class="card">
+        <h2>Campaign calendar</h2>
+        <p class="sub">Key dates and suggested sends from your start date to Christmas. Subject lines are starting points: rewrite them in your own voice.</p>
+        <div id="calendar"></div>
+      </section>
+    </div>
+
+    <footer>
+      The wholesale curve comes from a real UK online gift wholesaler, September to December 2010
+      (<a href="https://github.com/Rishi-Nair/christmas-sales-forecast">christmas-sales-forecast</a>).
+      The consumer curve is an assumption you can change in <code>js/plan.js</code>: a boost in the Black Friday weeks and a peak two weeks before Christmas.
+      Everything runs in your browser; nothing is sent anywhere.
+    </footer>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
