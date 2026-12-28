@@ -5,8 +5,9 @@ const today = (() => { const n = new Date(); return P.utc(n.getFullYear(), n.get
 const year = P.targetYear(today);
 
 const SHAPE_NOTES = {
-  consumer: "Follows a typical gift-shopper pattern: quiet in October, a boost in the Black Friday and Cyber Monday weeks, and a second peak two weeks before Christmas. This curve is an assumption, not measured data.",
-  wholesale: "Follows real weekly sales of a UK gift wholesaler in 2010: shops buy from September and peak two to three weeks before Christmas.",
+  gifts: "Follows a typical gift-shopper pattern: quiet in October, a boost in the Black Friday and Cyber Monday weeks, and a second peak two weeks before Christmas. This curve is an assumption, not measured data.",
+  online: "Follows official sales of online retailers in Great Britain, 2022 to 2025: 35% above a normal week in November, 25% above in December.",
+  nonfood: "Follows official sales of non-food shops in Great Britain, 2022 to 2025: 26% above a normal week in November, 38% above in December.",
   even: "The same amount every week (part weeks get a part share).",
 };
 
@@ -38,20 +39,20 @@ function render() {
   const sends = P.sendPlan(year, o.start, o.brand, o.lastOrder);
   state = { o, weeks, keys, sends };
 
-  const peak = weeks.length ? weeks.reduce((a, b) => (b.amount > a.amount ? b : a)) : null;
+  const peaks = weeks.length ? P.peakWeeks(weeks) : [];
   const daysLeft = P.daysBetween(today, P.utc(year, 12, 25));
   const bfSpend = weeks.filter((w) => w.weekStart <= P.cyberMonday(year) && w.weekEnd >= P.blackFriday(year))
     .reduce((s, w) => s + w.amount, 0);
   $("kpis").innerHTML = [
     ["Days to Christmas", daysLeft >= 0 ? daysLeft : "–", `${P.fmt(P.utc(year, 12, 25))} ${year}`],
     ["Weeks planned", weeks.length, weeks.length ? `from ${P.fmt(o.start)}` : "start is after Christmas Eve"],
-    ["Biggest week", peak ? P.money(peak.amount) : "–", peak ? `w/c ${P.fmt(peak.weekStart)}` : ""],
+    ["Biggest week", peaks.length ? P.money(peaks[0].amount) : "–", peaks.length > 1 ? `${peaks.length} weeks from ${P.fmt(peaks[0].weekStart)}` : peaks.length ? `w/c ${P.fmt(peaks[0].weekStart)}` : ""],
     ["Black Friday weeks", P.money(bfSpend), o.budget ? `${Math.round((bfSpend / o.budget) * 100)}% of budget` : ""],
     ["Sends planned", sends.length, "email and social"],
   ].map(([l, v, n]) => `<div class="kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="note">${n}</div></div>`).join("");
 
   $("shape-note").textContent = SHAPE_NOTES[o.shape];
-  drawChart(weeks, peak);
+  drawChart(weeks, peaks);
   $("budget-table").innerHTML = weeks.length
     ? `<table><thead><tr><th>Week</th><th class="num">Weeks to Christmas</th><th class="num">Budget</th><th class="num">Share</th></tr></thead><tbody>${
       weeks.map((w) => `<tr><td>${P.fmt(w.weekStart)} – ${P.fmt(w.weekEnd)}</td><td class="num">${w.weeksBefore}</td><td class="num">${P.money(w.amount)}</td><td class="num">${(w.share * 100).toFixed(1)}%</td></tr>`).join("")
@@ -76,7 +77,7 @@ function renderCalendar(keys, sends) {
   }</tbody></table>`;
 }
 
-function drawChart(weeks, peak) {
+function drawChart(weeks, peaks) {
   const box = $("chart");
   box.querySelector("svg")?.remove();
   if (!weeks.length) return;
@@ -109,7 +110,7 @@ function drawChart(weeks, peak) {
     // bar with rounded top corners only, anchored to the baseline
     const d = `M${x},${m.t + ih} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${m.t + ih} Z`;
     s += `<g data-i="${i}"><rect class="hit" x="${m.l + i * step}" y="${m.t}" width="${step}" height="${ih}"/>`;
-    s += `<path d="${d}" fill="${w === peak ? "var(--series-2)" : "var(--series-1)"}"/></g>`;
+    s += `<path d="${d}" fill="${peaks.includes(w) ? "var(--series-2)" : "var(--series-1)"}"/></g>`;
     if (i % Math.ceil(weeks.length / 9) === 0 || i === weeks.length - 1) {
       s += `<text x="${m.l + i * step + step / 2}" y="${H - 10}" text-anchor="middle">${w.weekStart.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })}</text>`;
     }

@@ -26,8 +26,9 @@
       <label for="shape">Who are your customers?
         <span class="hint">This sets when the budget is spent.</span></label>
       <select id="shape">
-        <option value="consumer">Shoppers buying gifts (consumer)</option>
-        <option value="wholesale">Shops stocking up (wholesale, real data)</option>
+        <option value="online">Online shoppers (official data)</option>
+        <option value="nonfood">Shoppers in non-food stores (official data)</option>
+        <option value="gifts">Last-minute gift buyers (an assumption)</option>
         <option value="even">Spread it evenly</option>
       </select>
       <label>Last order dates <span class="hint">Check your carrier: these change every year.</span></label>
@@ -60,9 +61,10 @@
     </div>
 
     <footer>
-      The wholesale curve comes from a real UK online gift wholesaler, September to December 2010
-      (<a href="https://github.com/Rishi-Nair/christmas-sales-forecast">christmas-sales-forecast</a>).
-      The consumer curve is an assumption you can change in <code>js/plan.js</code>: a boost in the Black Friday weeks and a peak two weeks before Christmas.
+      The online and non-food curves come from the Office for National Statistics,
+      <a href="https://www.ons.gov.uk/businessindustryandtrade/retailindustry/datasets/poundsdatatotalretailsales">Retail Sales Index, pounds data</a>, Open Government Licence v3.0.
+      The ONS gives monthly figures, so weeks in the same month get the same level.
+      The gift buyer curve is an assumption you can change in <code>js/plan.js</code>.
       Everything runs in your browser; nothing is sent anywhere.
     </footer>
   </main>

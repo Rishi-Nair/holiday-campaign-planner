@@ -14,15 +14,18 @@ It's a static site with no libraries and no build step. Everything runs in the b
 
 ## Where the budget curve comes from
 
-Spend should follow demand, so the planner offers three shapes:
+Spend should follow demand, so the planner offers four shapes:
 
 | Shape | Where it comes from |
 |---|---|
-| **Wholesale** (shops stocking up) | **Measured.** Weekly sales of a real UK online gift wholesaler, September to December 2010, from my [christmas-sales-forecast](https://github.com/Rishi-Nair/christmas-sales-forecast) project. Shops buy early and peak two to three weeks before Christmas. |
-| **Consumer** (people buying gifts) | **An assumption**, and labelled as one in the app. A curve that peaks two weeks before Christmas, plus a 1.4× boost to the weeks that hold Black Friday and Cyber Monday that year. Change it in [`js/plan.js`](js/plan.js). |
+| **Online shoppers** | **Measured.** Official "non-store" retail sales in Great Britain, 2022 to 2025, which are mostly online retailers. A week in November sells 35% more than a normal week, and one in December 25% more. |
+| **Shoppers in non-food stores** | **Measured.** The same source for non-food shops. November is 26% up and December 38% up. |
+| **Last-minute gift buyers** | **An assumption**, and labelled as one in the app. It peaks two weeks before Christmas, plus a 1.4× boost in the Black Friday and Cyber Monday weeks. Change it in [`js/plan.js`](js/plan.js). |
 | **Even** | The same amount every week. Part weeks get a part share. |
 
-Weeks are counted back from Christmas Eve, so "2 weeks to Christmas" means the same thing every year. Budgets are rounded to whole pounds, and any rounding remainder goes to the biggest week, so the weeks always add up to the exact budget.
+The measured curves come from the Office for National Statistics, [Retail Sales Index, pounds data](https://www.ons.gov.uk/businessindustryandtrade/retailindustry/datasets/poundsdatatotalretailsales), November 2026 edition, under the Open Government Licence v3.0. [`build/build_curves.py`](build/build_curves.py) recalculates them. The ONS publishes one figure per month, so weeks in the same month get the same level: the curves show which month to favour, not which week. "A normal week" is the February to September average.
+
+Weeks are counted back from Christmas Eve, so "2 weeks to Christmas" means the same thing every year. Budgets are rounded to whole pounds, and leftover pounds go to the biggest weeks, so the weeks always add up to the exact budget.
 
 ## How the dates work
 
@@ -37,17 +40,15 @@ python3 -m http.server 8000   # then open http://localhost:8000
 npm test                      # 7 tests, no dependencies (Node 18+)
 ```
 
-To publish it, turn on GitHub Pages for the `main` branch, root folder.
-
 ## Tests
 
 [`tests/plan.test.js`](tests/plan.test.js) checks:
 
 - Black Friday and Cyber Monday dates for several years, including one where 1 November is a Thursday.
 - The year rolls over on Christmas Day.
-- Budgets add up exactly for every shape, and the wholesale plan peaks two weeks out, as the data does.
+- Budgets add up exactly for every shape, the online plan peaks in November and the non-food plan in December, as the data does.
 - Part weeks get a part share.
-- The consumer boost follows Black Friday as it moves between weeks from year to year.
+- The gift buyer boost follows Black Friday as it moves between weeks from year to year.
 - Sends before the start date are dropped, and deadline reminders use your dates.
 - The `.ics` and CSV exports escape commas, semicolons and quotes properly.
 

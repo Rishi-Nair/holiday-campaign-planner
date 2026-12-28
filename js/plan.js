@@ -42,21 +42,37 @@ export function targetYear(today) {
 }
 
 /**
- * Share of season sales by week before Christmas (index 0 = the 7 days before 25 Dec).
- * "wholesale" is measured from a UK online gift wholesaler, Sep to Dec 2010
- * (see the christmas-sales-forecast project). "consumer" is an assumption you can edit:
- * a curve that peaks two weeks out, plus a Black Friday boost added to whichever week
- * holds Black Friday that year (see BLACK_FRIDAY_BOOST). "even" spreads the budget flat.
+ * Weekly retail sales in September, October, November and December compared with a normal
+ * week (February to September average), Great Britain, averaged over 2022 to 2025.
+ * Source: ONS Retail Sales Index, pounds data (see build/build_curves.py).
+ */
+export const MONTH_LEVEL = {
+  online: [0.967, 1.08, 1.347, 1.248],
+  nonfood: [1.002, 1.086, 1.255, 1.379],
+};
+
+/**
+ * The ONS gives one figure per month, so every week in a month shares that month's level.
+ * Its December starts about four weeks before Christmas Eve, so weeks 0 to 3 are December,
+ * 4 to 7 November, 8 to 11 October and 12 to 16 September.
+ */
+const byWeek = ([sep, oct, nov, dec]) => [
+  ...Array(4).fill(dec), ...Array(4).fill(nov), ...Array(4).fill(oct), ...Array(5).fill(sep)];
+
+/**
+ * Spending weight by week before Christmas (index 0 = the 7 days before 25 Dec).
+ * "online" and "nonfood" are measured. "gifts" is an assumption you can edit: a curve that
+ * peaks two weeks out, plus a boost in the Black Friday and Cyber Monday weeks.
  */
 export const SHAPES = {
-  wholesale: [0.02, 0.0474, 0.1243, 0.1004, 0.0654, 0.0746, 0.0805, 0.0609, 0.0457,
-              0.0533, 0.0646, 0.0592, 0.0628, 0.0522, 0.0337, 0.0274, 0.0276],
-  consumer: [0.07, 0.13, 0.15, 0.13, 0.11, 0.09, 0.07, 0.06, 0.05, 0.045, 0.04,
-             0.035, 0.03, 0.025, 0.02, 0.015, 0.01],
+  online: byWeek(MONTH_LEVEL.online),
+  nonfood: byWeek(MONTH_LEVEL.nonfood),
+  gifts: [0.07, 0.13, 0.15, 0.13, 0.11, 0.09, 0.07, 0.06, 0.05, 0.045, 0.04,
+          0.035, 0.03, 0.025, 0.02, 0.015, 0.01],
   even: Array(17).fill(1),
 };
 
-/** Consumer plans spend this much more in the week of Black Friday and the week of Cyber Monday. */
+/** The "gifts" plan spends this much more in the week of Black Friday and the week of Cyber Monday. */
 export const BLACK_FRIDAY_BOOST = 1.4;
 
 /**
@@ -64,7 +80,7 @@ export const BLACK_FRIDAY_BOOST = 1.4;
  * Returns [{weekStart, weekEnd, weeksBefore, amount, share}], oldest first.
  * Amounts are whole pounds and add up exactly to `budget`.
  */
-export function paceBudget(budget, start, year, shape = "wholesale") {
+export function paceBudget(budget, start, year, shape = "online") {
   const eve = utc(year, 12, 24);
   if (start > eve) return [];
   const weights = SHAPES[shape] || SHAPES.even;
@@ -74,7 +90,7 @@ export function paceBudget(budget, start, year, shape = "wholesale") {
     const weeksBefore = weeks.length;
     const days = daysBetween(weekStart, end) + 1;
     let w = (weights[Math.min(weeksBefore, weights.length - 1)] || 0) * (days / 7);
-    if (shape === "consumer") {
+    if (shape === "gifts") {
       const holds = (d) => d >= weekStart && d <= end;
       if (holds(blackFriday(year)) || holds(cyberMonday(year))) w *= BLACK_FRIDAY_BOOST;
     }
@@ -88,11 +104,9 @@ export function paceBudget(budget, start, year, shape = "wholesale") {
     allocated += amount;
     return { weekStart: x.weekStart, weekEnd: x.weekEnd, weeksBefore: x.weeksBefore, amount, share: x.w / total };
   });
-  // hand the rounding remainder to the biggest week so the total is exact
-  if (out.length) {
-    const big = out.reduce((a, b) => (b.amount > a.amount ? b : a));
-    big.amount += budget - allocated;
-  }
+  // hand out the leftover pounds one at a time, biggest weeks first, so the total is exact
+  const bySize = [...out].sort((a, b) => b.share - a.share);
+  for (let i = 0; allocated < budget && bySize.length; i++, allocated++) bySize[i % bySize.length].amount++;
   return out;
 }
 
@@ -179,4 +193,10 @@ function csvCell(v) {
 
 export function toCSV(rows, columns) {
   return [columns.join(","), ...rows.map((r) => columns.map((c) => csvCell(r[c])).join(","))].join("\n") + "\n";
+}
+
+/** The weeks that share the highest spend, within a pound of each other. */
+export function peakWeeks(weeks) {
+  const max = Math.max(...weeks.map((w) => w.amount));
+  return weeks.filter((w) => max - w.amount <= 1);
 }

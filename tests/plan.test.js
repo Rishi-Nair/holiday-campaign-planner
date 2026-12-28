@@ -13,19 +13,18 @@ test("Black Friday and Cyber Monday fall on the right days", () => {
 test("target year rolls over after Christmas", () => {
   assert.equal(P.targetYear(P.utc(2026, 12, 24)), 2026);
   assert.equal(P.targetYear(P.utc(2026, 12, 25)), 2027);
-  
 });
 
 test("budget pacing adds up exactly and follows the shape", () => {
-  for (const shape of ["wholesale", "consumer", "even"]) {
+  for (const shape of ["online", "nonfood", "gifts", "even"]) {
     const weeks = P.paceBudget(12345, P.utc(2026, 9, 1), 2026, shape);
     assert.equal(weeks.reduce((s, w) => s + w.amount, 0), 12345);
     assert.equal(P.iso(weeks.at(-1).weekEnd), "2026-12-24");
     assert.equal(P.iso(weeks[0].weekStart), "2026-09-01");
   }
-  const w = P.paceBudget(10000, P.utc(2026, 9, 1), 2026, "wholesale");
-  const best = w.reduce((a, b) => (b.amount > a.amount ? b : a));
-  assert.equal(best.weeksBefore, 2); // the gift wholesaler peaked two weeks out
+  const peak = (shape) => P.peakWeeks(P.paceBudget(10000, P.utc(2026, 9, 1), 2026, shape)).map((w) => w.weeksBefore);
+  assert.deepEqual(peak("online"), [7, 6, 5, 4]); // online sales peak in November
+  assert.deepEqual(peak("nonfood"), [3, 2, 1, 0]); // non-food shops peak in December
   assert.deepEqual(P.paceBudget(100, P.utc(2026, 12, 25), 2026), []);
 });
 
@@ -55,11 +54,11 @@ test("ICS and CSV exports are well formed", () => {
   assert.equal(csv, 'a,b\n"say ""hi""","x,y"\n');
 });
 
-test("consumer plans boost whichever week holds Black Friday", () => {
+test("gift plans boost whichever week holds Black Friday", () => {
   for (const y of [2026, 2027, 2028]) {
-    const w = P.paceBudget(10000, P.utc(y, 9, 1), y, "consumer");
+    const w = P.paceBudget(10000, P.utc(y, 9, 1), y, "gifts");
     const i = w.findIndex((x) => x.weekStart <= P.blackFriday(y) && x.weekEnd >= P.blackFriday(y));
-    const plain = P.SHAPES.consumer;
+    const plain = P.SHAPES.gifts;
     const ratio = w[i].share / w[i - 1].share;
     const base = plain[w[i].weeksBefore] / plain[w[i - 1].weeksBefore];
     assert.ok(ratio > base * 1.3, `${y}: Black Friday week not boosted`);
